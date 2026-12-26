@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>まっぷたつ｜一刀で半分にできる？</title>
-<meta name="description" content="図形を指で一回なぞって、面積がぴったり半分になるように切るブラウザゲーム。毎日同じ5問が出て、切れた割合と絵文字の結果をSNSで見せ合える。">
+<meta name="description" content="図形を指で一回なぞって、面積がぴったり半分になるように切るブラウザゲーム。5問ごとに結果が出て、何セットでも遊べる。切れた割合と結果をSNSで見せ合える。">
 <meta property="og:title" content="まっぷたつ｜一刀で半分にできる？">
-<meta property="og:description" content="図形を一回なぞって、ぴったり半分に切れるか挑戦。毎日5問。">
+<meta property="og:description" content="図形を一回なぞって、ぴったり半分に切れるか挑戦。5問ごとに結果、何度でも遊べる。">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -45,14 +45,13 @@ button,.btn{font:inherit;font-weight:800;border:2.5px solid var(--ink);border-ra
 <div id="share"></div>
 <a id="x" class="btn primary" target="_blank" rel="noopener">Xに投稿する</a>
 <button id="copy">画像をコピー</button>
-<button id="again">ランダム問題で練習</button>
+<button id="again" class="primary">次の5問へ</button>
 </section>
 </main>
 <script>
 const URL_="https://ry743.github.io/himagame/mapputatsu/";
 const $=id=>document.getElementById(id), cv=$("cv"), g=cv.getContext("2d");
 const INK="#1d1b18",RED="#ff5a36",BLUE="#2f6df6",FILL="#ffd24a";
-const jst=new Date(Date.now()+9*36e5).toISOString().slice(0,10);
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 function rng(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296}}
 const TAU=Math.PI*2;
@@ -76,7 +75,7 @@ function inside([x,y],p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){
 function path(c,p){c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath()}
 function paint(c,p,fill){path(c,p);c.fillStyle=fill;c.fill();c.lineWidth=7;c.lineJoin="round";c.strokeStyle=INK;c.stroke()}
 
-let S={seed:jst,daily:true,first:true,cuts:[]},shape,drag=null,anim=0,audio;
+let S={seed:"p"+Math.random(),set:1,cuts:[]},shape,drag=null,anim=0,audio;
 const R_=()=>S.cuts.length;
 function shapes(){const R=rng(S.seed);return[0,1,2,3,4].map(i=>make(i,R))}
 const pts=d=>Math.max(0,Math.round(100-d*10));
@@ -149,14 +148,14 @@ cv.onpointerup=e=>{if(!drag||!open())return;const c=[drag[0],pos(e)];drag=null;
 function finish(){
  const P=shapes(),res=S.cuts.map((c,i)=>split(P[i],c)),ds=res.map(r=>Math.abs(r.x-50)),total=ds.reduce((s,d)=>s+pts(d),0);
  const rank=total>=475?"人間スライサー":total>=420?"達人の包丁":total>=340?"ケーキ係に任命":total>=250?"目分量の民":total>=150?"大きい方を取る人":"ケンカの原因";
- if(S.daily&&S.first){store.set("mp-"+S.seed,{total,cuts:S.cuts})}
- const label=S.daily?`${S.seed.slice(5).replace("-","/")}の問題${S.first?"":"（再挑戦）"}`:"練習";
- const text=`まっぷたつ ${label}\n称号「${rank}」\nあなたは半分に切れる？\n#まっぷたつ`;
+ const prev=store.get("mp-best")||0,best=Math.max(prev,total);store.set("mp-best",best);
+ const label=`セット${S.set}`;
+ const text=`まっぷたつ ${label}（${total}点）\n称号「${rank}」\nあなたは半分に切れる？\n#まっぷたつ`;
  const link=URL_.startsWith("http")?"\n"+URL_:"";
  $("play").hidden=true;$("hud").hidden=true;$("end").hidden=false;if(total>=340)[523,659,784,1047].forEach((q,i)=>tone(q,i*.09,.3,"triangle",.14));
- $("share").textContent=text+link;$("x").href="https://x.com/intent/post?text="+encodeURIComponent(text+link);$("copy").textContent="画像をコピー";$("dots").hidden=true;
+ $("share").textContent=text+link;$("x").href="https://x.com/intent/post?text="+encodeURIComponent(text+link);$("copy").textContent="画像をコピー";$("dots").hidden=true;$("tip").textContent=`${total}点！ ベスト${best}点。「Xに投稿する」で画像もコピーします`;
  const c=document.createElement("canvas");c.width=1200;c.height=675;const k=c.getContext("2d");
- k.fillStyle="#f6f1e7";k.fillRect(0,0,1200,675);k.fillStyle=INK;k.textAlign="center";k.font="900 46px sans-serif";k.fillText(`まっぷたつ　${label}`,600,80);res.forEach((r,i)=>{const cx=i<3?220+i*380:410+(i-3)*380,cy=i<3?220:475;k.save();k.translate(cx,cy);k.scale(.36,.36);k.translate(-400,-400);paint(k,r.l,RED);paint(k,r.r,BLUE);k.restore();k.fillStyle=INK;k.font="900 40px sans-serif";k.fillText(ratio(r.x).join(" : "),cx,cy+137)});
+ k.fillStyle="#f6f1e7";k.fillRect(0,0,1200,675);k.fillStyle=INK;k.textAlign="center";k.font="900 46px sans-serif";k.fillText(`まっぷたつ　${label}　${total}点`,600,80);res.forEach((r,i)=>{const cx=i<3?220+i*380:410+(i-3)*380,cy=i<3?220:475;k.save();k.translate(cx,cy);k.scale(.36,.36);k.translate(-400,-400);paint(k,r.l,RED);paint(k,r.r,BLUE);k.restore();k.fillStyle=INK;k.font="900 40px sans-serif";k.fillText(ratio(r.x).join(" : "),cx,cy+137)});
  k.fillStyle=RED;k.font="900 40px sans-serif";k.fillText(`称号「${rank}」`,600,658);
  $("card").src=c.toDataURL("image/png");cardBlob=new Promise(ok=>c.toBlob(ok,"image/png"));cardBlob.then(b=>ready=b);
 }
@@ -166,14 +165,12 @@ let cardBlob,ready;
 function copyImage(){const fail=()=>{$("tip").textContent="コピーできませんでした。画像を長押しで保存して添付してね"};
  try{navigator.clipboard.write([new ClipboardItem({"image/png":ready||cardBlob})]).then(()=>{$("tip").textContent="画像をコピーしました！投稿画面で貼り付けてね";$("copy").textContent="コピーしました！"},fail)}catch(e){fail()}}
 $("copy").onclick=copyImage;$("x").addEventListener("click",copyImage);
-$("again").onclick=()=>{S={seed:"p"+Math.random(),daily:false,first:false,cuts:[]};$("end").hidden=true;$("dots").hidden=false;$("hud").hidden=false;$("play").hidden=false;round()};
-function start(d){
- if(d&&d.S)S=d.S;else{const saved=store.get("mp-"+jst);if(saved)S.first=false}
- $("day").textContent=S.daily?S.seed.replaceAll("-",".")+" の5問":"練習";
+$("again").onclick=()=>{S={seed:"p"+Math.random(),set:S.set+1,cuts:[]};$("day").textContent="セット"+S.set;$("end").hidden=true;$("dots").hidden=false;$("hud").hidden=false;$("play").hidden=false;round()};
+function start(){
+ $("day").textContent="セット"+S.set;
  if(R_()===5){shape=shapes()[4];finish()}else if(R_()){shape=shapes()[R_()-1];reveal(S.cuts[R_()-1],false)}else round();
 }
-$("again").addEventListener("click",()=>$("day").textContent="練習");
-start({});
+start();
 </script>
 </body>
 </html>
