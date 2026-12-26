@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>まっぷたつ｜一刀で半分にできる？</title>
+<meta name="description" content="図形を指で一回なぞって、面積がぴったり半分になるように切るブラウザゲーム。毎日同じ5問が出て、切れた割合と絵文字の結果をSNSで見せ合える。">
+<meta property="og:title" content="まっぷたつ｜一刀で半分にできる？">
+<meta property="og:description" content="図形を一回なぞって、ぴったり半分に切れるか挑戦。毎日5問。">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#f6f1e7;--ink:#1d1b18;--sub:#6d665c;--a:#ff5a36;--b:#2f6df6;--card:#fffdf8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:"Hiragino Maru Gothic ProN","M PLUS Rounded 1c",system-ui,sans-serif;display:flex;justify-content:center;-webkit-user-select:none;user-select:none}
+main{width:100%;max-width:440px;padding:14px 16px 28px;text-align:center}
+button,.btn{font:inherit;font-weight:800;border:2.5px solid var(--ink);border-radius:99px;background:var(--card);color:var(--ink);padding:12px 18px;cursor:pointer;box-shadow:0 4px 0 var(--ink);text-decoration:none;display:block;width:100%;margin-top:12px}
+.primary{background:var(--a);color:#fff}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>header{display:flex;justify-content:space-between;align-items:baseline}h1{font-size:26px;letter-spacing:.04em}#day{color:var(--sub);font-size:13px}#dots{display:flex;gap:6px;justify-content:center;margin:10px 0}#dots i{width:40px;height:8px;border-radius:9px;background:#ddd5c6}</style>
+<header><h1>まっぷたつ</h1><span id="day"></span></header>
+<style>#hud[hidden]{display:none}#hud{display:flex;justify-content:center;min-height:1.6em;align-items:center;font-weight:900}#combo{color:var(--a);font-size:18px}#rule{font-size:12px;color:var(--sub)}
+#stage{position:relative}#bl{position:absolute;left:0;top:6px;width:100%;height:calc(100% - 6px);pointer-events:none;border:0;background:none;margin:0;border-radius:24px}#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;border:0;background:none;margin:6px 0 0;height:calc(100% - 6px)}
+#pop{position:absolute;left:0;right:0;top:6px;bottom:0;display:flex;flex-direction:column;justify-content:space-between;padding:8px 0;pointer-events:none;font-weight:900;line-height:1;paint-order:stroke fill;-webkit-text-stroke:10px var(--ink)}#pop div{animation:boom .45s cubic-bezier(.2,2.2,.4,1) both}#pop .g{font-size:40px}#pop .n{font-size:52px;white-space:nowrap;-webkit-text-stroke:9px #fff;font-variant-numeric:tabular-nums}
+@keyframes boom{from{transform:scale(3) rotate(-12deg);opacity:0}to{transform:scale(1) rotate(-4deg);opacity:1}}.shake{animation:shake .4s}@keyframes shake{20%{transform:translate(-12px,6px)}40%{transform:translate(10px,-8px)}60%{transform:translate(-7px,-3px)}80%{transform:translate(4px,3px)}}
+#next{position:relative;overflow:hidden}#next.auto::after{content:"";position:absolute;left:0;bottom:0;height:6px;background:var(--ink);animation:fill 3.2s linear both}@keyframes fill{from{width:0}to{width:100%}}</style>
+<div id="hud"><span id="combo"></span></div>
+<div id="dots"></div>
+<section id="play">
+<style>#msg{font-weight:800;min-height:1.6em}canvas{width:100%;aspect-ratio:1;background:var(--card);border:2.5px solid var(--ink);border-radius:24px;touch-action:none;margin-top:6px;cursor:crosshair}#score{min-height:52px;margin-top:8px}#score b{font-size:34px;font-variant-numeric:tabular-nums}#score .l{color:var(--a)}#score .r{color:var(--b)}#score p{font-weight:800}</style>
+<p id="msg">一回なぞって、ぴったり半分に！</p>
+<div id="stage"><canvas id="cv" width="800" height="800" aria-label="図形を切るエリア"></canvas><canvas id="fx" width="800" height="800" aria-hidden="true"></canvas><canvas id="bl" width="800" height="800" aria-hidden="true"></canvas><div id="pop" aria-live="polite"></div></div>
+<div id="score"></div><p id="rule">目指せ 50 : 50！</p>
+<button id="next" class="primary" hidden>次へ</button>
+</section>
+<section id="end" hidden>
+<style>#tip{font-weight:800;margin-top:10px}#card{width:100%;border:2.5px solid var(--ink);border-radius:18px;margin-top:10px}#share{overflow-wrap:anywhere;white-space:pre-wrap;background:var(--card);border-radius:14px;padding:12px;margin-top:10px;text-align:left;font-size:14px;-webkit-user-select:text;user-select:text}.note{font-size:12px;color:var(--sub);margin-top:6px}</style>
+<img id="card" alt="今回の切り口まとめ">
+<p id="tip" role="status">「Xに投稿する」で画像もコピーします。投稿画面で貼り付けてね</p><p class="note">貼れないときは、画像を長押し（右クリック）で保存して添付</p>
+<div id="share"></div>
+<a id="x" class="btn primary" target="_blank" rel="noopener">Xに投稿する</a>
+<button id="copy">画像をコピー</button>
+<button id="again">ランダム問題で練習</button>
+</section>
+</main>
+<script>
+const URL_="https://ry743.github.io/himagame/mapputatsu/";
+const $=id=>document.getElementById(id), cv=$("cv"), g=cv.getContext("2d");
+const INK="#1d1b18",RED="#ff5a36",BLUE="#2f6df6",FILL="#ffd24a";
+const jst=new Date(Date.now()+9*36e5).toISOString().slice(0,10);
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function rng(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296}}
+const TAU=Math.PI*2;
+function polar(n,f){return Array.from({length:n},(_,i)=>{const t=i/n*TAU,r=f(t,i);return[Math.cos(t)*r,Math.sin(t)*r]})}
+function make(round,R){
+ let p;
+ if(round===0){const k=.55+R()*.25;p=polar(120,t=>1).map(([x,y])=>[x,y*k*(1+.25*x)])}
+ else if(round===1){const n=3+Math.floor(R()*3);p=polar(n,()=>.7+R()*.6)}
+ else if(round===2){if(R()<.5){p=polar(10,(t,i)=>i%2?.45+R()*.1:.85+R()*.35)}else{p=Array.from({length:120},(_,i)=>{const t=i/120*TAU;return[16*Math.sin(t)**3,-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))]})}}
+ else if(round===3){const a=R()*TAU,b=R()*TAU,c=R()*TAU;p=polar(160,t=>1+.28*Math.sin(2*t+a)+.2*Math.sin(3*t+b)+.1*Math.sin(5*t+c))}
+ else{const w=.3+R()*.25,h=.3+R()*.2;p=[[0,0],[w,0],[w,1-h],[1.1,1-h],[1.1,1],[0,1]]}
+ const rot=R()*TAU,c=Math.cos(rot),s=Math.sin(rot);
+ p=p.map(([x,y])=>[x*c-y*s,x*s+y*c]);
+ const xs=p.map(v=>v[0]),ys=p.map(v=>v[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),k=540/Math.max(x1-x0,y1-y0);
+ return p.map(([x,y])=>[400+(x-(x0+x1)/2)*k,400+(y-(y0+y1)/2)*k]);
+}
+const area=p=>Math.abs(p.reduce((s,[x,y],i)=>{const[u,v]=p[(i+1)%p.length];return s+x*v-u*y},0))/2;
+function clip(p,a,b,sign){const d=([x,y])=>sign*((b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0])),o=[];
+ p.forEach((P,i)=>{const Q=p[(i+1)%p.length],u=d(P),v=d(Q);if(u>=0)o.push(P);if((u>=0)!==(v>=0)){const t=u/(u-v);o.push([P[0]+(Q[0]-P[0])*t,P[1]+(Q[1]-P[1])*t])}});return o}
+function inside([x,y],p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[a,b]=p[i],[u,v]=p[j];if((b>y)!==(v>y)&&x<(u-a)*(y-b)/(v-b)+a)c=!c}return c}
+function path(c,p){c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath()}
+function paint(c,p,fill){path(c,p);c.fillStyle=fill;c.fill();c.lineWidth=7;c.lineJoin="round";c.strokeStyle=INK;c.stroke()}
+
+let S={seed:jst,daily:true,first:true,cuts:[]},shape,drag=null,anim=0,audio;
+const R_=()=>S.cuts.length;
+function shapes(){const R=rng(S.seed);return[0,1,2,3,4].map(i=>make(i,R))}
+const pts=d=>Math.max(0,Math.round(100-d*10));
+const mark=d=>d<=.5?"🎯":d<=2?"🟩":d<=5?"🟨":d<=10?"🟧":"🟥";
+function split(p,[a,b]){const l=clip(p,a,b,1),r=clip(p,a,b,-1),t=area(p),x=area(l)/t*100;return{l,r,x}}
+function dots(){$("dots").innerHTML=[0,1,2,3,4].map(i=>`<i style="background:${S.cuts[i]?(c=>c<=2?"#2fa862":c<=5?"#f0b400":RED)(Math.abs(split(shapes()[i],S.cuts[i]).x-50)):""}"></i>`).join("")}
+function draw(){g.clearRect(0,0,800,800);paint(g,shape,FILL);
+ if(drag){blade(g,drag[0],drag[1],8,"#fff",INK)}}
+function blade(c,a,b,w,fill,edge){const l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l*w,ny=(b[0]-a[0])/l*w,mx=a[0]+(b[0]-a[0])*.6,my=a[1]+(b[1]-a[1])*.6;path(c,[a,[mx+nx,my+ny],b,[mx-nx,my-ny]]);c.lineWidth=4;c.strokeStyle=edge;c.stroke();c.fillStyle=fill;c.fill()}
+let cutAt=0;
+function reveal(cut,animate){cutAt=performance.now();
+ const{l,r,x}=split(shape,cut),[a,b]=cut,len=Math.hypot(b[0]-a[0],b[1]-a[1]),nx=-(b[1]-a[1])/len,ny=(b[0]-a[0])/len;
+ const t0=performance.now();cancelAnimationFrame(anim);
+ (function step(now){const k=animate?Math.max(0,Math.min(1,(now-t0)/350)):1,m=26*(1-(1-k)**3);
+  g.clearRect(0,0,800,800);
+  [[l,1,RED],[r,-1,BLUE]].forEach(([p,s,col])=>{g.save();g.translate(nx*m*s,ny*m*s);paint(g,p,col);g.restore()});
+  if(k<1)anim=requestAnimationFrame(step)})(t0);
+ const A=x.toFixed(1),B=(100-+A).toFixed(1),d=Math.abs(x-50);
+ $("score").innerHTML=`<p>${mark(d)} 50:50まで あと${d.toFixed(1)}%</p>`;
+ $("msg").textContent=`第${R_()}問の結果`;$("next").hidden=false;hud();$("next").textContent=R_()<5?"次の図形へ":"結果を見る";dots();
+}
+function round(){clearFx();shape=shapes()[R_()];drag=null;f.clearRect(0,0,800,800);$("score").innerHTML="";hud();$("next").hidden=true;$("msg").textContent=`第${R_()+1}問　一回なぞって、ぴったり半分に！`;dots();draw()}
+function pos(e){const b=cv.getBoundingClientRect();return[(e.clientX-b.left)/b.width*800,(e.clientY-b.top)/b.height*800]}
+const calm=matchMedia("(prefers-reduced-motion:reduce)").matches,fx=$("fx"),f=fx.getContext("2d");
+let bits=[],running=0,timers=[];
+function ctx(){try{if(!audio){try{navigator.audioSession&&(navigator.audioSession.type="playback")}catch(e){}audio=new(window.AudioContext||window.webkitAudioContext)()}if(audio.state!=="running")audio.resume().catch(()=>{});return audio}catch(e){return null}}
+function unlock(){const A=ctx();if(!A)return;const q=A.createBufferSource();q.buffer=A.createBuffer(1,1,22050);q.connect(A.destination);q.start()}
+["touchend","pointerup","mousedown","keydown"].forEach(t=>addEventListener(t,unlock,{capture:true,passive:true}));
+function tone(freq,at,dur,type="square",vol=.07){const A=ctx();if(!A)return;const o=A.createOscillator(),v=A.createGain(),t=A.currentTime+at;o.type=type;o.frequency.setValueAtTime(freq,t);v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(v);v.connect(A.destination);o.start(t);o.stop(t+dur)}
+function slash(){const A=ctx();if(!A)return;const t=A.currentTime,n=Math.floor(A.sampleRate*.22),buf=A.createBuffer(1,n,A.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**2;
+ const q=A.createBufferSource(),h=A.createBiquadFilter(),v=A.createGain();q.buffer=buf;h.type="bandpass";h.Q.value=.8;h.frequency.setValueAtTime(7000,t);h.frequency.exponentialRampToValueAtTime(900,t+.2);v.gain.value=1.1;q.connect(h);h.connect(v);v.connect(A.destination);q.start(t);
+ tone(2400,0,.35,"triangle",.18);tone(3600,.02,.3,"sine",.12);tone(160,0,.2,"sine",.5)}
+let busy=false,slashAnim=0;
+function iai(cut,done){
+ if(calm){done();return}
+ busy=true;const c=$("bl").getContext("2d"),[a,b]=cut,l=Math.hypot(b[0]-a[0],b[1]-a[1]),u=[(b[0]-a[0])/l,(b[1]-a[1])/l],A=[a[0]-u[0]*900,a[1]-u[1]*900],t0=performance.now();let hit=false;
+ (function step(now){const t=Math.max(0,now-t0);c.clearRect(0,0,800,800);
+  c.globalAlpha=t<320?.78:Math.max(0,.78*(1-(t-320)/250));c.fillStyle="#0b0a10";c.fillRect(0,0,800,800);
+  c.globalAlpha=t<320?1:Math.max(0,1-(t-320)/380);const k=Math.min(1,t/90),head=[A[0]+u[0]*(l+1800)*k,A[1]+u[1]*(l+1800)*k];
+  c.shadowColor="#ff3b30";c.shadowBlur=40;blade(c,A,head,t<320?16:16*Math.max(0,1-(t-320)/380),"#fff","#fff");c.shadowBlur=0;c.globalAlpha=1;
+  if(!hit&&t>=320){hit=true;busy=false;done();tone(4200,.05,.5,"sine",.1);for(let i=1;i<8;i++)burst(a[0]+(b[0]-a[0])*i/8,a[1]+(b[1]-a[1])*i/8,7,13)}
+  if(t<700)slashAnim=requestAnimationFrame(step);else c.clearRect(0,0,800,800)})(t0);
+}
+function burst(x,y,n,power){if(calm)return;const C=[RED,BLUE,FILL,"#2fa862","#b14cff"];for(let i=0;i<n;i++){const t=Math.random()*TAU,v=(.3+Math.random())*power;bits.push({x,y,vx:Math.cos(t)*v,vy:Math.sin(t)*v-power*.4,c:C[i%5],s:6+Math.random()*14,life:1})}if(!running){running=1;requestAnimationFrame(tick)}}
+function tick(){f.clearRect(0,0,800,800);bits=bits.filter(p=>p.life>0);for(const p of bits){p.x+=p.vx;p.y+=p.vy;p.vy+=.7;p.vx*=.97;p.life-=.018;f.globalAlpha=Math.max(0,p.life);f.fillStyle=p.c;f.fillRect(p.x,p.y,p.s,p.s*.7)}f.globalAlpha=1;running=bits.length?1:0;if(running)requestAnimationFrame(tick)}
+function combo(n){let c=0;for(let i=0;i<n;i++)c=Math.abs(split(shapes()[i],S.cuts[i]).x-50)<=5?c+1:0;return c}
+const ratio=x=>{const A=x.toFixed(1);return[A,(100-+A).toFixed(1)]};
+function hud(){const c=combo(R_());$("combo").textContent=c>1?`🔥${c}連続！`:""}
+function clearFx(){cancelAnimationFrame(slashAnim);busy=false;$("bl").getContext("2d").clearRect(0,0,800,800);timers.forEach(clearTimeout);timers=[];bits=[];$("pop").innerHTML="";$("next").classList.remove("auto")}
+function celebrate(cut){
+ const n=R_(),d=Math.abs(split(shape,cut).x-50),[A,B]=ratio(split(shape,cut).x);
+ const[g_,col]=d<=.5?["神!!!","#ffd24a"]:d<=2?["天才!!","#4be08a"]:d<=5?["ナイス!","#62c8ff"]:d<=10?["おしい","#ffb057"]:["ドンマイ","#d9d3c8"];
+ $("pop").innerHTML=`<div class="g" style="color:${col}">${g_}</div><div class="n"><span style="color:${RED}">${A}</span> : <span style="color:${BLUE}">${B}</span></div>`;
+ {
+   if(d<=10){const notes=d<=.5?[523,659,784,1047,1319,1568]:d<=2?[523,659,784,1047]:d<=5?[523,784]:[440];notes.forEach((q,i)=>tone(q,i*.07,.22,"triangle",.16))}else tone(150,0,.3,"sawtooth",.08);
+   const m=d<=.5?220:d<=2?130:d<=5?70:0;if(m){burst(400,400,m,d<=.5?26:18);try{navigator.vibrate&&navigator.vibrate(d<=2?[40,30,80]:40)}catch(e){}}
+ }
+ const st=$("stage");st.classList.remove("shake");void st.offsetWidth;st.classList.add("shake");
+ $("next").classList.add("auto");timers.push(setTimeout(advance,3200));
+}
+const advance=()=>{if($("next").hidden)return;clearFx();R_()<5?round():finish()};
+const open=()=>!busy&&$("next").hidden&&$("end").hidden;
+cv.onpointerdown=e=>{if(!open())return;cv.setPointerCapture(e.pointerId);drag=[pos(e),pos(e)]};
+cv.onpointermove=e=>{if(drag&&open()){drag[1]=pos(e);draw()}};
+cv.onpointercancel=()=>{drag=null;if(open())draw()};
+cv.onpointerup=e=>{if(!drag||!open())return;const c=[drag[0],pos(e)];drag=null;
+ const short=Math.hypot(c[1][0]-c[0][0],c[1][1]-c[0][1])<60, s=short?null:split(shape,c);
+ if(short||inside(c[0],shape)||inside(c[1],shape)||s.x<.05||s.x>99.95){draw();$("msg").textContent="図形の外から外まで、切り抜けてね";return}
+ S.cuts.push(c);slash();iai(c,()=>{reveal(c,true);celebrate(c)})};
+function finish(){
+ const P=shapes(),res=S.cuts.map((c,i)=>split(P[i],c)),ds=res.map(r=>Math.abs(r.x-50)),total=ds.reduce((s,d)=>s+pts(d),0);
+ const rank=total>=475?"人間スライサー":total>=420?"達人の包丁":total>=340?"ケーキ係に任命":total>=250?"目分量の民":total>=150?"大きい方を取る人":"ケンカの原因";
+ if(S.daily&&S.first){store.set("mp-"+S.seed,{total,cuts:S.cuts})}
+ const label=S.daily?`${S.seed.slice(5).replace("-","/")}の問題${S.first?"":"（再挑戦）"}`:"練習";
+ const text=`まっぷたつ ${label}\n称号「${rank}」\nあなたは半分に切れる？\n#まっぷたつ`;
+ const link=URL_.startsWith("http")?"\n"+URL_:"";
+ $("play").hidden=true;$("hud").hidden=true;$("end").hidden=false;if(total>=340)[523,659,784,1047].forEach((q,i)=>tone(q,i*.09,.3,"triangle",.14));
+ $("share").textContent=text+link;$("x").href="https://x.com/intent/post?text="+encodeURIComponent(text+link);$("copy").textContent="画像をコピー";$("dots").hidden=true;
+ const c=document.createElement("canvas");c.width=1200;c.height=675;const k=c.getContext("2d");
+ k.fillStyle="#f6f1e7";k.fillRect(0,0,1200,675);k.fillStyle=INK;k.textAlign="center";k.font="900 46px sans-serif";k.fillText(`まっぷたつ　${label}`,600,80);res.forEach((r,i)=>{const cx=i<3?220+i*380:410+(i-3)*380,cy=i<3?220:475;k.save();k.translate(cx,cy);k.scale(.36,.36);k.translate(-400,-400);paint(k,r.l,RED);paint(k,r.r,BLUE);k.restore();k.fillStyle=INK;k.font="900 40px sans-serif";k.fillText(ratio(r.x).join(" : "),cx,cy+137)});
+ k.fillStyle=RED;k.font="900 40px sans-serif";k.fillText(`称号「${rank}」`,600,658);
+ $("card").src=c.toDataURL("image/png");cardBlob=new Promise(ok=>c.toBlob(ok,"image/png"));cardBlob.then(b=>ready=b);
+}
+$("next").onclick=advance;
+cv.addEventListener("click",()=>{if(!$("next").hidden&&performance.now()-cutAt>700)advance()});
+let cardBlob,ready;
+function copyImage(){const fail=()=>{$("tip").textContent="コピーできませんでした。画像を長押しで保存して添付してね"};
+ try{navigator.clipboard.write([new ClipboardItem({"image/png":ready||cardBlob})]).then(()=>{$("tip").textContent="画像をコピーしました！投稿画面で貼り付けてね";$("copy").textContent="コピーしました！"},fail)}catch(e){fail()}}
+$("copy").onclick=copyImage;$("x").addEventListener("click",copyImage);
+$("again").onclick=()=>{S={seed:"p"+Math.random(),daily:false,first:false,cuts:[]};$("end").hidden=true;$("dots").hidden=false;$("hud").hidden=false;$("play").hidden=false;round()};
+function start(d){
+ if(d&&d.S)S=d.S;else{const saved=store.get("mp-"+jst);if(saved)S.first=false}
+ $("day").textContent=S.daily?S.seed.replaceAll("-",".")+" の5問":"練習";
+ if(R_()===5){shape=shapes()[4];finish()}else if(R_()){shape=shapes()[R_()-1];reveal(S.cuts[R_()-1],false)}else round();
+}
+$("again").addEventListener("click",()=>$("day").textContent="練習");
+start({});
+</script>
+</body>
+</html>
