@@ -156,16 +156,14 @@ cv.onpointerup=e=>{if(!drag||!open())return;const c=[drag[0],pos(e)];drag=null;
  S.cuts.push(c);slash();iai(c,()=>{reveal(c,true);celebrate(c)})};
 function finish(){
  const P=shapes(),res=S.cuts.map((c,i)=>split(P[i],c)),ds=res.map(r=>Math.abs(r.x-50)),total=ds.reduce((s,d)=>s+pts(d),0);
- const rank=total>=475?"人間スライサー":total>=420?"達人の包丁":total>=340?"ケーキ係に任命":total>=250?"目分量の民":total>=150?"大きい方を取る人":"ケンカの原因";
  const prev=store.get("mp-best")||0,best=Math.max(prev,total);store.set("mp-best",best);
  const label=`セット${S.set}`;
- const text=`まっぷたつ ${label}（${total}点）\n称号「${rank}」\nあなたは半分に切れる？\n#まっぷたつ`;
+ const text=`まっぷたつ ${label}（${total}点）\nあなたは半分に切れる？\n#まっぷたつ`;
  const link=URL_.startsWith("http")?"\n"+URL_:"";
  $("play").hidden=true;$("hud").hidden=true;$("end").hidden=false;if(total>=340)[523,659,784,1047].forEach((q,i)=>tone(q,i*.09,.3,"triangle",.14));
  $("share").textContent=text+link;$("x").href="https://x.com/intent/post?text="+encodeURIComponent(text+link);$("copy").textContent="画像をコピー";$("dots").hidden=true;$("tip").textContent=`${total}点！ ベスト${best}点。「Xに投稿する」で画像もコピーします`;
  const c=document.createElement("canvas");c.width=1200;c.height=675;const k=c.getContext("2d");
  k.fillStyle="#f6f1e7";k.fillRect(0,0,1200,675);k.fillStyle=INK;k.textAlign="center";k.font="900 46px sans-serif";k.fillText(`まっぷたつ　${label}　${total}点`,600,80);res.forEach((r,i)=>{const cx=i<3?220+i*380:410+(i-3)*380,cy=i<3?220:475;k.save();k.translate(cx,cy);k.scale(.36,.36);k.translate(-400,-400);paint(k,r.l,RED);paint(k,r.r,BLUE);k.restore();k.fillStyle=INK;k.font="900 40px sans-serif";k.fillText(ratio(r.x).join(" : "),cx,cy+137)});
- k.fillStyle=RED;k.font="900 40px sans-serif";k.fillText(`称号「${rank}」`,600,658);
  $("card").src=c.toDataURL("image/png");cardBlob=new Promise(ok=>c.toBlob(ok,"image/png"));cardBlob.then(b=>ready=b);
 }
 $("next").onclick=advance;
