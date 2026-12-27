@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ぴったり円｜一筆で、どれだけ丸く描ける？</title>
+<meta name="description" content="指で一筆、円を描く。どれだけ丸いかを、パーセントで判定する無料のブラウザゲーム。何度でも遊べる。">
+<meta property="og:title" content="ぴったり円｜一筆で、どれだけ丸く描ける？">
+<meta property="og:description" content="指で一筆、円を描く。どれだけ丸いかを、パーセントで判定。何度でも遊べる。">
+<meta property="og:type" content="website"><meta property="og:url" content="https://ry743.github.io/himagame/pittari-en/"><meta property="og:site_name" content="ひまゲー"><meta property="og:image" content="https://ry743.github.io/himagame/pittari-en/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="ぴったり円｜一筆で、どれだけ丸く描ける？"><meta name="twitter:description" content="指で一筆、円を描く。どれだけ丸いかを、パーセントで判定。"><meta name="twitter:image" content="https://ry743.github.io/himagame/pittari-en/og.png"><link rel="canonical" href="https://ry743.github.io/himagame/pittari-en/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#f6f1e7;--ink:#1d1b18;--sub:#6d665c;--a:#ff5a36;--b:#2f6df6;--card:#fffdf8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:"Hiragino Maru Gothic ProN","M PLUS Rounded 1c",system-ui,sans-serif;display:flex;justify-content:center;-webkit-user-select:none;user-select:none}
+main{width:100%;max-width:440px;padding:14px 16px 28px;text-align:center}
+h1{font-size:26px;letter-spacing:.04em;text-align:left}
+#msg{font-weight:800;min-height:1.6em;margin-top:8px}
+#stage{position:relative;margin-top:6px}
+canvas#cv{width:100%;aspect-ratio:1;background:var(--card);border:2.5px solid var(--ink);border-radius:24px;touch-action:none;display:block;cursor:crosshair}
+#score{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);pointer-events:none;font-size:68px;font-weight:900;color:var(--a);paint-order:stroke fill;-webkit-text-stroke:12px #fff;font-variant-numeric:tabular-nums;line-height:1}
+#score.pop{animation:boom .45s cubic-bezier(.2,2.2,.4,1) both}
+@keyframes boom{from{transform:translateY(-50%) scale(2.6) rotate(-10deg);opacity:0}to{transform:translateY(-50%) scale(1) rotate(-3deg);opacity:1}}
+.shake{animation:shake .4s}@keyframes shake{20%{transform:translate(-10px,5px)}40%{transform:translate(8px,-7px)}60%{transform:translate(-6px,-3px)}80%{transform:translate(3px,3px)}}
+button,.btn{font:inherit;font-weight:800;border:2.5px solid var(--ink);border-radius:99px;background:var(--card);color:var(--ink);padding:12px 18px;cursor:pointer;box-shadow:0 4px 0 var(--ink);text-decoration:none;display:block;width:100%;margin-top:12px}
+.primary{background:var(--a);color:#fff}
+[hidden]{display:none!important}
+#res{margin-top:6px}
+#card{width:100%;border:2.5px solid var(--ink);border-radius:18px;margin-top:10px}
+#share{overflow-wrap:anywhere;white-space:pre-wrap;background:var(--card);border-radius:14px;padding:12px;margin-top:10px;text-align:left;font-size:14px;-webkit-user-select:text;user-select:text}
+#tip{font-weight:800;margin-top:10px}
+.note{font-size:12px;color:var(--sub);margin-top:6px}
+a.home{display:block;margin-top:18px;color:var(--sub);font-size:13px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>ぴったり円</h1>
+<p id="msg">指で一筆、まんまるの円を描いてね</p>
+<div id="stage"><canvas id="cv" width="800" height="800" aria-label="円を描くエリア"></canvas><div id="score" hidden></div></div>
+<section id="res" hidden>
+<img id="card" alt="今回の円">
+<p id="tip" role="status">「Xに投稿する」で画像もコピーします。投稿画面で貼り付けてね</p><p class="note">貼れないときは、画像を長押し（右クリック）で保存して添付</p>
+<div id="share"></div>
+<a id="x" class="btn primary" target="_blank" rel="noopener">Xに投稿する</a>
+<button id="copy">画像をコピー</button>
+<button id="again" class="primary">もう一回</button>
+</section>
+<a class="home" href="../">ひまゲー トップへ</a>
+</main>
+<script>
+const URL_="https://ry743.github.io/himagame/pittari-en/";
+const $=id=>document.getElementById(id),cv=$("cv"),g=cv.getContext("2d");
+const INK="#1d1b18",RED="#ff5a36",BLUE="#2f6df6",TAU=Math.PI*2;
+let pts=[],drawing=false,done=false,audio,ready,cardBlob;
+function ctx(){try{if(!audio){try{navigator.audioSession&&(navigator.audioSession.type="playback")}catch(e){}audio=new(window.AudioContext||window.webkitAudioContext)()}if(audio.state!=="running")audio.resume().catch(()=>{});return audio}catch(e){return null}}
+["touchend","pointerup","mousedown","keydown"].forEach(t=>addEventListener(t,()=>{const A=ctx();if(!A)return;const q=A.createBufferSource();q.buffer=A.createBuffer(1,1,22050);q.connect(A.destination);q.start()},{capture:true,passive:true}));
+function tone(f,at,d,type="triangle",v=.14){const A=ctx();if(!A)return;const o=A.createOscillator(),n=A.createGain(),t=A.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);n.gain.setValueAtTime(v,t);n.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(n);n.connect(A.destination);o.start(t);o.stop(t+d)}
+function pos(e){const b=cv.getBoundingClientRect();return[(e.clientX-b.left)/b.width*800,(e.clientY-b.top)/b.height*800]}
+function render(extra){g.clearRect(0,0,800,800);
+ if(extra)extra();
+ if(pts.length>1){g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.lineWidth=12;g.lineCap="round";g.lineJoin="round";g.strokeStyle=INK;g.stroke()}}
+function resample(p,n){const L=[0];for(let i=1;i<p.length;i++)L.push(L[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));
+ const T=L[L.length-1],o=[];let j=1;for(let k=0;k<n;k++){const t=T*k/(n-1);while(j<L.length-1&&L[j]<t)j++;const s=(t-L[j-1])/((L[j]-L[j-1])||1);o.push([p[j-1][0]+(p[j][0]-p[j-1][0])*s,p[j-1][1]+(p[j][1]-p[j-1][1])*s])}return{pts:o,len:T}}
+function fit(P){ // Kasa algebraic circle fit
+ let sx=0,sy=0,sxx=0,syy=0,sxy=0,sz=0,sxz=0,syz=0;const n=P.length;
+ for(const[x,y]of P){const z=x*x+y*y;sx+=x;sy+=y;sxx+=x*x;syy+=y*y;sxy+=x*y;sz+=z;sxz+=x*z;syz+=y*z}
+ const M=[[sxx,sxy,sx],[sxy,syy,sy],[sx,sy,n]],B=[sxz,syz,sz];
+ const det=m=>m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])-m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])+m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);
+ const D=det(M);if(Math.abs(D)<1e-9)return null;
+ const col=(k)=>M.map((r,i)=>r.map((v,j)=>j===k?B[i]:v));
+ const a=det(col(0))/D,b=det(col(1))/D,c=det(col(2))/D;
+ const cx=a/2,cy=b/2,r=Math.sqrt(Math.max(0,c+cx*cx+cy*cy));return{cx,cy,r}}
+function judge(raw){
+ const rs=resample(raw,160);if(rs.len<300)return{err:"もっと大きく、ぐるっと描いてね"};
+ const C=fit(rs.pts);if(!C||C.r<60)return{err:"もっと大きく、ぐるっと描いてね"};
+ let sweep=0,prev=Math.atan2(rs.pts[0][1]-C.cy,rs.pts[0][0]-C.cx);
+ for(let i=1;i<rs.pts.length;i++){const a=Math.atan2(rs.pts[i][1]-C.cy,rs.pts[i][0]-C.cx);let d=a-prev;while(d>Math.PI)d-=TAU;while(d<-Math.PI)d+=TAU;sweep+=d;prev=a}
+ if(Math.abs(sweep)<TAU*.85)return{err:"ぐるっと一周、描いてね"};
+ const dev=Math.sqrt(rs.pts.reduce((s,[x,y])=>s+(Math.hypot(x-C.cx,y-C.cy)-C.r)**2,0)/rs.pts.length)/C.r;
+ const gap=Math.hypot(rs.pts[0][0]-rs.pts[rs.pts.length-1][0],rs.pts[0][1]-rs.pts[rs.pts.length-1][1])/C.r;
+ const sc=Math.max(0,Math.min(100,100-dev*220-gap*8));
+ return{C,score:Math.round(sc*10)/10}}
+cv.onpointerdown=e=>{if(done)return;cv.setPointerCapture(e.pointerId);drawing=true;pts=[pos(e)];$("msg").textContent="そのまま、ぐるっと一周…";render()};
+cv.onpointermove=e=>{if(!drawing)return;pts.push(pos(e));render()};
+cv.onpointercancel=()=>{drawing=false;pts=[];render()};
+cv.onpointerup=e=>{if(!drawing)return;drawing=false;pts.push(pos(e));const J=judge(pts);
+ if(J.err){$("msg").textContent=J.err;pts=[];render();return}
+ done=true;show(J)};
+function show(J){const{C,score}=J;
+ render(()=>{g.save();g.setLineDash([16,14]);g.lineWidth=7;g.strokeStyle=BLUE;g.beginPath();g.arc(C.cx,C.cy,C.r,0,TAU);g.stroke();g.restore();g.fillStyle=BLUE;g.beginPath();g.arc(C.cx,C.cy,9,0,TAU);g.fill()});
+ const s=$("score");s.hidden=false;s.className="";void s.offsetWidth;s.className="pop";s.textContent=score.toFixed(1)+"%";
+ $("msg").textContent="青い点線が、いちばん近い円";
+ if(score>=90)[523,659,784,1047].slice(0,score>=97?4:2).forEach((q,i)=>tone(q,i*.08,.25));else tone(200,0,.25,"sawtooth",.07);
+ if(score>=97){const st=$("stage");st.classList.remove("shake");void st.offsetWidth;st.classList.add("shake");try{navigator.vibrate&&navigator.vibrate([40,30,80])}catch(e){}}
+ const text=`ぴったり円 ${score.toFixed(1)}%\nあなたは丸く描ける？\n#ぴったり円`,link="\n"+URL_;
+ $("share").textContent=text+link;$("x").href="https://x.com/intent/post?text="+encodeURIComponent(text+link);
+ $("copy").textContent="画像をコピー";
+ const c=document.createElement("canvas");c.width=1200;c.height=675;const k=c.getContext("2d");
+ k.fillStyle="#f6f1e7";k.fillRect(0,0,1200,675);k.fillStyle=INK;k.textAlign="center";k.font="900 50px sans-serif";k.fillText("ぴったり円",600,78);
+ const sc=.62,ox=600-400*sc,oy=112;k.save();k.translate(ox,oy);k.scale(sc,sc);k.fillStyle="#fffdf8";k.fillRect(0,0,800,800);k.lineWidth=8;k.strokeStyle=INK;k.strokeRect(0,0,800,800);
+ k.setLineDash([16,14]);k.lineWidth=7;k.strokeStyle=BLUE;k.beginPath();k.arc(C.cx,C.cy,C.r,0,TAU);k.stroke();k.setLineDash([]);
+ k.beginPath();pts.forEach(([x,y],i)=>i?k.lineTo(x,y):k.moveTo(x,y));k.lineWidth=12;k.lineCap="round";k.lineJoin="round";k.strokeStyle=INK;k.stroke();k.restore();
+ k.fillStyle=RED;k.font="900 96px sans-serif";k.strokeStyle="#fff";k.lineWidth=14;k.lineJoin="round";k.strokeText(score.toFixed(1)+"%",600,400);k.fillText(score.toFixed(1)+"%",600,400);
+ $("card").src=c.toDataURL("image/png");cardBlob=new Promise(ok=>c.toBlob(ok,"image/png"));cardBlob.then(b=>ready=b);
+ setTimeout(()=>{$("res").hidden=false;$("res").scrollIntoView({behavior:"smooth",block:"nearest"})},700)}
+function copyImage(){const fail=()=>{$("tip").textContent="コピーできませんでした。画像を長押しで保存して添付してね"};
+ try{navigator.clipboard.write([new ClipboardItem({"image/png":ready||cardBlob})]).then(()=>{$("tip").textContent="画像をコピーしました！投稿画面で貼り付けてね";$("copy").textContent="コピーしました！"},fail)}catch(e){fail()}}
+$("copy").onclick=copyImage;$("x").addEventListener("click",copyImage);
+$("again").onclick=()=>{pts=[];done=false;$("res").hidden=true;$("score").hidden=true;$("msg").textContent="指で一筆、まんまるの円を描いてね";$("tip").textContent="「Xに投稿する」で画像もコピーします。投稿画面で貼り付けてね";render();window.scrollTo({top:0,behavior:"smooth"})};
+render();
+</script>
+</body>
+</html>
