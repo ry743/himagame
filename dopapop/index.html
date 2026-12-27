@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ドパポップ｜30秒で、いくつはじける？</title>
+<meta name="description" content="タップして、連鎖で爆発させるポップゲーム。30秒でいくつはじけるか挑戦。無料・登録不要のブラウザゲーム。">
+<meta property="og:title" content="ドパポップ｜30秒で、いくつはじける？">
+<meta property="og:description" content="タップして、連鎖で爆発。30秒でいくつはじけるか挑戦。">
+<meta property="og:type" content="website"><meta property="og:url" content="https://ry743.github.io/himagame/dopapop/"><meta property="og:site_name" content="ひまゲー"><meta property="og:image" content="https://ry743.github.io/himagame/dopapop/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="ドパポップ｜30秒で、いくつはじける？"><meta name="twitter:description" content="タップして、連鎖で爆発。30秒でいくつはじけるか挑戦。"><meta name="twitter:image" content="https://ry743.github.io/himagame/dopapop/og.png"><link rel="canonical" href="https://ry743.github.io/himagame/dopapop/">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--ink:#1d1b18;--sub:#9aa0b5;--a:#ff3d81}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:#0e0b1f;color:#fff;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","Meiryo",system-ui,sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+main{max-width:440px;margin:0 auto;padding:10px 14px 24px;text-align:center}
+h1{font-size:22px;font-weight:900;text-align:left;letter-spacing:.03em}
+#hud{display:flex;justify-content:space-between;align-items:baseline;margin-top:4px;font-weight:900}
+#cnt{font-size:34px;font-variant-numeric:tabular-nums}
+#tm{font-size:22px;color:#ffe14a;font-variant-numeric:tabular-nums}
+#bar{height:8px;border-radius:9px;background:#2a2450;margin:6px 0 8px;overflow:hidden}#bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff3d81,#ffe14a);transform-origin:left}
+#stage{position:relative;touch-action:none}
+canvas{width:100%;aspect-ratio:4/5;display:block;border-radius:22px;background:#171233;border:3px solid #3a3270;touch-action:none}
+#combo{position:absolute;left:0;right:0;top:12px;pointer-events:none;font-size:44px;font-weight:900;color:#ffe14a;-webkit-text-stroke:8px #0e0b1f;paint-order:stroke fill;transform-origin:center}
+#hint{position:absolute;left:0;right:0;top:46%;pointer-events:none;font-size:22px;font-weight:900;color:#fff;opacity:.9}
+.shake{animation:shake .25s}@keyframes shake{25%{transform:translate(-6px,3px)}50%{transform:translate(5px,-4px)}75%{transform:translate(-3px,-2px)}}
+button,.btn{font:inherit;font-weight:900;border:0;border-radius:99px;background:#2a2450;color:#fff;padding:14px 18px;cursor:pointer;display:block;width:100%;margin-top:12px;text-decoration:none}
+.primary{background:linear-gradient(90deg,#ff3d81,#ff8a3d)}
+[hidden]{display:none!important}
+#card{width:100%;border-radius:16px;margin-top:10px}
+#share{overflow-wrap:anywhere;white-space:pre-wrap;background:#1b1640;border-radius:14px;padding:12px;margin-top:10px;text-align:left;font-size:14px;-webkit-user-select:text;user-select:text}
+#tip{font-weight:800;margin-top:10px}.note{font-size:12px;color:var(--sub);margin-top:6px}
+a.home{display:block;margin-top:18px;color:var(--sub);font-size:13px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>ドパポップ</h1>
+<div id="hud"><span id="cnt">0</span><span id="tm">30.0</span></div>
+<div id="bar"><i id="barfill"></i></div>
+<div id="stage"><canvas id="cv" width="800" height="1000" aria-label="ゲーム画面"></canvas><div id="combo"></div><div id="hint">タップして、はじけさせよう！</div></div>
+<section id="res" hidden>
+<img id="card" alt="結果">
+<p id="tip" role="status">「Xに投稿する」で画像もコピーします。投稿画面で貼り付けてね</p><p class="note">貼れないときは、画像を長押し（右クリック）で保存して添付</p>
+<div id="share"></div>
+<a id="x" class="btn primary" target="_blank" rel="noopener">Xに投稿する</a>
+<button id="copy">画像をコピー</button>
+<button id="again" class="primary">もう一回</button>
+</section>
+<a class="home" href="../">ひまゲー トップへ</a>
+</main>
+<script>
+const URL_="https://ry743.github.io/himagame/dopapop/";
+const $=id=>document.getElementById(id),cv=$("cv"),g=cv.getContext("2d"),W=800,H=1000,TAU=Math.PI*2;
+let LIMIT=30;
+const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+let B=[],P=[],R=[],T=[],audio,total=0,t0=0,running=false,over=false,chain=0,chainAt=0,flash=0,hue=0,fever=0,ready,cardBlob,last=0,bestChain=0;
+function ctx(){try{if(!audio){try{navigator.audioSession&&(navigator.audioSession.type="playback")}catch(e){}audio=new(window.AudioContext||window.webkitAudioContext)()}if(audio.state!=="running")audio.resume().catch(()=>{});return audio}catch(e){return null}}
+["touchend","pointerup","mousedown","keydown"].forEach(t=>addEventListener(t,()=>{const A=ctx();if(!A)return;const q=A.createBufferSource();q.buffer=A.createBuffer(1,1,22050);q.connect(A.destination);q.start()},{capture:true,passive:true}));
+function tone(f,at,d,type="triangle",v=.12){const A=ctx();if(!A)return;const o=A.createOscillator(),n=A.createGain(),t=A.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);n.gain.setValueAtTime(v,t);n.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(n);n.connect(A.destination);o.start(t);o.stop(t+d)}
+const SC=[0,2,4,7,9];
+const note=n=>330*Math.pow(2,(SC[n%5]+12*Math.floor(n/5))/12);
+function spawn(init){const r=34+Math.random()*30;B.push({x:r+Math.random()*(W-2*r),y:r+Math.random()*(H-2*r),r,s:init?1:0,vy:-(20+Math.random()*40),ph:Math.random()*TAU,h:Math.floor(Math.random()*360),dead:0})}
+function reset(){B=[];P=[];R=[];T=[];total=0;chain=0;bestChain=0;fever=0;running=false;over=false;for(let i=0;i<30;i++)spawn(true);$("cnt").textContent="0";$("tm").textContent=LIMIT.toFixed(1);$("barfill").style.transform="scaleX(1)";$("combo").textContent="";$("hint").hidden=false;$("res").hidden=true;last=performance.now();requestAnimationFrame(loop)}
+function pos(e){const b=cv.getBoundingClientRect();return[(e.clientX-b.left)/b.width*W,(e.clientY-b.top)/b.height*H]}
+function burst(x,y,h,n,pw){for(let i=0;i<n;i++){const a=Math.random()*TAU,v=(.4+Math.random())*pw;P.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,s:5+Math.random()*10,h:(h+Math.random()*60)%360,sq:Math.random()<.5})}R.push({x,y,r:10,h,l:1})}
+function pop(b,n){if(b.dead)return;b.dead=1;total++;$("cnt").textContent=total;burst(b.x,b.y,b.h,calm?4:14+Math.min(20,n*2),9+Math.min(10,n*.7));tone(note(n),0,.22,"triangle",.11);if(n>=4)tone(note(n)*2,0,.12,"sine",.05)}
+function trigger(b){ // chain reaction
+ const q=[[b,0]];const seen=new Set([b]);let k=0;chain=0;
+ (function step(){const nxt=[];for(const[c,n]of q.splice(0)){setTimeout(()=>{if(over)return;pop(c,n);chain++;if(chain>bestChain)bestChain=chain;chainAt=performance.now();showCombo()},0);
+   for(const o of B){if(!seen.has(o)&&!o.dead&&Math.hypot(o.x-c.x,o.y-c.y)<c.r+o.r+10){seen.add(o);nxt.push([o,n+1])}}}
+  if(nxt.length){setTimeout(()=>{nxt.forEach(v=>q.push(v));step()},70)}})();
+ setTimeout(()=>{if(chain>=8)fever=Math.min(1,fever+.5)},0)}
+function showCombo(){const c=$("combo");c.textContent=chain>=3?`×${chain}`:"";if(chain>=3){c.style.fontSize=Math.min(88,38+chain*3)+"px";c.style.transform=`scale(1.25)`;setTimeout(()=>c.style.transform="scale(1)",90)}
+ if(chain>=6&&!calm){const s=$("stage");s.classList.remove("shake");void s.offsetWidth;s.classList.add("shake");flash=Math.min(.5,chain*.04)}
+ try{navigator.vibrate&&navigator.vibrate(chain>=8?25:10)}catch(e){}}
+cv.onpointerdown=e=>{if(over)return;e.preventDefault();const[x,y]=pos(e);if(!running){running=true;t0=performance.now();$("hint").hidden=true}
+ let best=null,bd=1e9;for(const b of B){if(b.dead)continue;const d=Math.hypot(b.x-x,b.y-y);if(b.s>=.6&&d<b.r+22&&d<bd){best=b;bd=d}}
+ if(best)trigger(best);else{R.push({x,y,r:6,h:0,l:.6})}};
+function loop(now){if(!running&&!over&&false)return;const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(running&&!over){const el=(now-t0)/1000,left=Math.max(0,LIMIT-el);$("tm").textContent=left.toFixed(1);$("barfill").style.transform=`scaleX(${left/LIMIT})`;if(left<=0){finish();return}}
+ hue=(hue+dt*(60+fever*240))%360;fever=Math.max(0,fever-dt*.25);
+ for(const b of B){b.y+=b.vy*dt;b.x+=Math.sin(now/700+b.ph)*18*dt;if(b.s<1)b.s=Math.min(1,b.s+dt*4);if(b.y<b.r){b.y=H-b.r}}
+ B=B.filter(b=>!b.dead);while(B.length<30)spawn(false);
+ for(const p of P){p.x+=p.vx;p.y+=p.vy;p.vy+=.45;p.vx*=.98;p.l-=.022}P=P.filter(p=>p.l>0);
+ for(const r of R){r.r+=22;r.l-=.06}R=R.filter(r=>r.l>0);flash=Math.max(0,flash-dt*2);
+ draw(now);if(!over)requestAnimationFrame(loop)}
+function draw(now){
+ const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,`hsl(${(250+hue*.3)%360},60%,${14+fever*10}%)`);gr.addColorStop(1,`hsl(${(300+hue*.3)%360},60%,${10+fever*8}%)`);g.fillStyle=gr;g.fillRect(0,0,W,H);
+ for(const b0 of B){const b={...b0,r:b0.r*(1-Math.pow(1-b0.s,3))};const rg=g.createRadialGradient(b.x-b.r*.3,b.y-b.r*.35,b.r*.1,b.x,b.y,b.r);rg.addColorStop(0,`hsl(${b.h},100%,85%)`);rg.addColorStop(1,`hsl(${b.h},90%,55%)`);g.fillStyle=rg;g.beginPath();g.arc(b.x,b.y,b.r,0,TAU);g.fill();g.lineWidth=4;g.strokeStyle="rgba(255,255,255,.55)";g.stroke();g.fillStyle="rgba(255,255,255,.7)";g.beginPath();g.ellipse(b.x-b.r*.32,b.y-b.r*.38,b.r*.22,b.r*.12,-.6,0,TAU);g.fill()}
+ for(const r of R){g.globalAlpha=Math.max(0,r.l);g.lineWidth=8;g.strokeStyle=`hsl(${r.h},100%,75%)`;g.beginPath();g.arc(r.x,r.y,r.r,0,TAU);g.stroke()}
+ for(const p of P){g.globalAlpha=Math.max(0,p.l);g.fillStyle=`hsl(${p.h},100%,65%)`;if(p.sq)g.fillRect(p.x,p.y,p.s,p.s);else{g.beginPath();g.arc(p.x,p.y,p.s/2,0,TAU);g.fill()}}
+ g.globalAlpha=1;if(flash>0&&!calm){g.fillStyle=`rgba(255,255,255,${flash})`;g.fillRect(0,0,W,H)}}
+function finish(){over=true;running=false;$("tm").textContent="0.0";$("barfill").style.transform="scaleX(0)";$("combo").textContent="";
+ B.forEach(b=>b.dead=0);draw(performance.now());
+ const sc=chain;const text=`ドパポップ 30秒で${total}個はじけた！\n最大${bestChain}連鎖\nあなたはいくつはじける？\n#ドパポップ`;
+ if(total>=40)[0,2,4,6,9].forEach((n,i)=>tone(note(n),i*.07,.25));
+ $("share").textContent=text+"\n"+URL_;$("x").href="https://x.com/intent/post?text="+encodeURIComponent(text+"\n"+URL_);$("copy").textContent="画像をコピー";
+ const c=document.createElement("canvas");c.width=1200;c.height=675;const k=c.getContext("2d");
+ const bg=k.createLinearGradient(0,0,1200,675);bg.addColorStop(0,"#1a1240");bg.addColorStop(1,"#4a1560");k.fillStyle=bg;k.fillRect(0,0,1200,675);
+ for(let i=0;i<46;i++){const x=Math.random()*1200,y=Math.random()*675,r=14+Math.random()*34,h=Math.random()*360;k.globalAlpha=.85;k.fillStyle=`hsl(${h},95%,62%)`;k.beginPath();k.arc(x,y,r,0,TAU);k.fill()}
+ k.globalAlpha=1;k.textAlign="center";k.lineJoin="round";k.font="900 54px sans-serif";k.strokeStyle="#0e0b1f";k.lineWidth=12;k.fillStyle="#fff";k.strokeText("ドパポップ　30秒",600,100);k.fillText("ドパポップ　30秒",600,100);
+ k.font="900 190px sans-serif";k.fillStyle="#ffe14a";k.lineWidth=22;k.strokeText(total+"個",600,380);k.fillText(total+"個",600,380);
+ k.font="900 60px sans-serif";k.fillStyle="#fff";k.lineWidth=12;k.strokeText("最大 "+bestChain+" 連鎖",600,500);k.fillText("最大 "+bestChain+" 連鎖",600,500);
+ $("card").src=c.toDataURL("image/png");cardBlob=new Promise(ok=>c.toBlob(ok,"image/png"));cardBlob.then(b=>ready=b);
+ setTimeout(()=>{$("res").hidden=false;$("res").scrollIntoView({behavior:"smooth",block:"nearest"})},500)}
+function copyImage(){const fail=()=>{$("tip").textContent="コピーできませんでした。画像を長押しで保存して添付してね"};
+ try{navigator.clipboard.write([new ClipboardItem({"image/png":ready||cardBlob})]).then(()=>{$("tip").textContent="画像をコピーしました！投稿画面で貼り付けてね";$("copy").textContent="コピーしました！"},fail)}catch(e){fail()}}
+$("copy").onclick=copyImage;$("x").addEventListener("click",copyImage);
+$("again").onclick=()=>{reset();window.scrollTo({top:0,behavior:"smooth"})};
+reset();
+</script>
+</body>
+</html>
