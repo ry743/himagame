@@ -18,12 +18,14 @@ button,.btn{font:inherit;font-weight:800;border:2.5px solid var(--ink);border-ra
 .primary{background:var(--a);color:#fff}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.rule{text-align:left;font-size:12.5px;line-height:1.6;color:#6d665c;margin-top:4px}
 </style>
 </head>
 <body>
 <main>
 <style>header{display:flex;justify-content:space-between;align-items:baseline}h1{font-size:26px;letter-spacing:.04em}#day{color:var(--sub);font-size:13px}#dots{display:flex;gap:6px;justify-content:center;margin:10px 0}#dots i{width:40px;height:8px;border-radius:9px;background:#ddd5c6}</style>
 <header><h1>まっぷたつ</h1></header>
+<p class="rule">図形を指で一回なぞって、面積が半分になるように切ろう。<br>割合が出るよ。50:50に近いほど成功。5問で一区切り。</p>
 <style>#hud[hidden]{display:none}#hud{display:flex;justify-content:center;min-height:1.6em;align-items:center;font-weight:900}#combo{color:var(--a);font-size:18px}#rule{font-size:12px;color:var(--sub)}
 #stage{position:relative}#bl{position:absolute;left:0;top:6px;width:100%;height:calc(100% - 6px);pointer-events:none;border:0;background:none;margin:0;border-radius:24px}#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;border:0;background:none;margin:6px 0 0;height:calc(100% - 6px)}
 #pop{position:absolute;left:0;right:0;top:6px;bottom:0;display:flex;flex-direction:column;justify-content:space-between;padding:8px 0;pointer-events:none;font-weight:900;line-height:1;paint-order:stroke fill;-webkit-text-stroke:10px var(--ink)}#pop div{animation:boom .45s cubic-bezier(.2,2.2,.4,1) both}#pop .g{font-size:40px}#pop .n{font-size:52px;white-space:nowrap;-webkit-text-stroke:9px #fff;font-variant-numeric:tabular-nums}
