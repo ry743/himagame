@@ -10,29 +10,32 @@
 
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-:root{--bg:#f6f1e7;--ink:#1d1b18;--sub:#6d665c;--a:#ff5a36;--b:#2f6df6;--card:#fffdf8}
+:root{--bg:#f6f1e7;--ink:#1d1b18;--sub:#6d665c;--card:#fffdf8}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--ink);font-family:"Hiragino Maru Gothic ProN","M PLUS Rounded 1c",system-ui,sans-serif}
-main{max-width:520px;margin:0 auto;padding:28px 16px 40px}
-h1{font-size:30px;letter-spacing:.04em}
+body{background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","Meiryo",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:520px;margin:0 auto;padding:24px 16px 40px}
+h1{font-size:28px;font-weight:800;letter-spacing:.02em}
 .sub{color:var(--sub);margin-top:6px;font-size:14px}
-.games{display:grid;gap:14px;margin-top:24px}
-.game{display:block;text-decoration:none;color:inherit;background:var(--card);border:2.5px solid var(--ink);border-radius:20px;padding:16px 18px;box-shadow:0 4px 0 var(--ink)}
-.game b{font-size:20px}
-.game p{color:var(--sub);font-size:14px;margin-top:4px}
-.tag{display:inline-block;background:var(--a);color:#fff;font-size:12px;font-weight:800;border-radius:99px;padding:2px 10px;margin-bottom:6px}
-.soon{border-style:dashed;box-shadow:none;color:var(--sub);text-align:center}
-footer{margin-top:30px;color:var(--sub);font-size:12px}
+h2{font-size:18px;font-weight:800;margin-top:26px;padding-left:10px;border-left:5px solid var(--ink)}
+.games{display:grid;grid-template-columns:1fr 1fr;gap:16px 14px;margin-top:14px}
+.game{display:block;text-decoration:none;color:inherit}
+.game img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:14px;border:2px solid var(--ink)}
+.game b{display:block;font-size:16px;font-weight:800;margin-top:8px}
+.game p{color:var(--sub);font-size:12px;line-height:1.5;margin-top:3px}
+.soon .ph{width:100%;aspect-ratio:1;border-radius:14px;border:2px dashed #b8b0a2;display:flex;align-items:center;justify-content:center;font-size:36px;color:#b8b0a2}
+.soon{color:var(--sub)}
+footer{margin-top:34px;color:var(--sub);font-size:12px}
 </style>
 </head>
 <body>
 <main>
 <h1>ひまゲー</h1>
 <p class="sub">暇な人のためのゲームサイト。登録不要、無料。</p>
+<h2>ゲーム一覧</h2>
 <div class="games">
-<a class="game" href="mapputatsu/"><span class="tag">5問ずつ・無限</span><br><b>まっぷたつ</b><p>図形を一回なぞって、ぴったり半分に切れる？切れた割合を、SNSで見せ合おう。</p></a>
-<a class="game" href="pittari-en/"><span class="tag">一筆で判定</span><br><b>ぴったり円</b><p>指で一筆、円を描こう。どれだけ丸いかを、パーセントで判定。</p></a>
-<div class="game soon">新しいゲームを準備中…</div>
+<a class="game" href="mapputatsu/"><img src="mapputatsu/thumb.png" alt="まっぷたつ" width="480" height="480"><b>まっぷたつ</b><p>図形を一回なぞって、ぴったり半分に切れる？</p></a>
+<a class="game" href="pittari-en/"><img src="pittari-en/thumb.png" alt="ぴったり円" width="480" height="480"><b>ぴったり円</b><p>指で一筆、円を描こう。どれだけ丸い？</p></a>
+<div class="game soon"><div class="ph">？</div><b>新しいゲーム</b><p>準備中です</p></div>
 </div>
 <footer>ひまゲー</footer>
 </main>
